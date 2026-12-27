@@ -1,1 +1,97 @@
-<!doctype html><html lang="ha"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123d2b"><title>Hausa AI Learning Assistant</title><meta name="description" content="Mataimakin AI na Hausa don koyon fasaha."><link rel="stylesheet" href="/style.css"></head><body><header class="topbar"><div class="brand"><span class="brand-icon">HA</span><div><strong>Hausa AI Learning Assistant</strong><small>Ilmi da fasaha cikin Hausa</small></div></div><span class="status">● AI Assistant</span></header><main class="shell"><section class="intro"><p class="eyebrow">AI AGENTS & CHATBOTS · PROJECT PROTOTYPE</p><h1>Assalamu alaikum!<br><em>Me kake son koya yau?</em></h1><p class="lead">Tambayi mataimakin AI game da fasaha, coding, software development ko Artificial Intelligence. Zai yi ƙoƙarin amsa maka cikin Hausa mai sauƙi.</p><div class="chips"><button class="prompt" data-prompt="Menene Artificial Intelligence? Ka bayyana min cikin Hausa mai sauƙi.">Menene AI?</button><button class="prompt" data-prompt="Ka koya min HTML daga tushe tare da misali.">Koyon HTML</button><button class="prompt" data-prompt="Menene bambanci tsakanin frontend da backend development?">Frontend vs Backend</button></div></section><section class="chat-card"><div class="chat-head"><div><strong>Tattaunawa</strong><small id="chat-state">A shirye nake in taimaka.</small></div><button id="clear" class="clear">Sabuwar hira</button></div><div id="messages" class="messages" aria-live="polite"><div class="message bot"><div class="avatar">AI</div><div class="bubble">Wa alaikumus salam! Ni ne Hausa AI Learning Assistant. Ka tambaye ni duk abin da ya shafi fasaha ko koyon AI.</div></div></div><form id="chat-form" class="composer"><label class="sr-only" for="question">Rubuta tambayarka</label><textarea id="question" rows="1" maxlength="2000" placeholder="Rubuta tambayarka a nan..." required></textarea><button id="send" type="submit">Aika ➤</button></form><p class="fineprint">Amsoshin AI na iya samun kuskure. Ka tabbatar da muhimman bayanai daga ingantattun tushe.</p></section><footer>Ƙaramin aikin koyon AI · Hausa AI chatbot prototype.</footer></main><script src="/app.js"></script></body></html>
+<!doctype html>
+<html lang="ha">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123d2b">
+<title>Basirar Fasahar AI</title>
+<meta name="description" content="Basirar Fasahar AI — mataimakin koyon fasaha cikin Hausa.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-icon">BA</span>
+    <div>
+      <strong>Basirar Fasahar AI</strong>
+      <small>Ilmi da fasaha cikin Hausa</small>
+    </div>
+  </div>
+  <span class="status">● AI Assistant</span>
+</header>
+
+<main class="shell">
+  <section class="intro">
+    <p class="eyebrow">3MTT DATASANTA · AI AGENTS & CHATBOTS</p>
+    <h1>Assalamu alaikum!<br><em>Maraba da zuwa Basirar Fasahar AI</em></h1>
+    <p class="lead">Koyi coding, software development, computer skills, data analysis da Artificial Intelligence cikin Hausa mai sauƙi.</p>
+  </section>
+
+  <section id="welcome-section" class="welcome-card">
+    <h2>Fara da gabatar da kanka</h2>
+    <p>Ka cika wannan fom domin AI ta taimaka maka bisa matakin iliminka.</p>
+
+    <form id="profile-form" class="profile-form">
+      <label for="learner-name">Cikakken suna</label>
+      <input id="learner-name" type="text" maxlength="40" placeholder="Rubuta sunanka" autocomplete="name" required>
+
+      <label for="learner-level">Matsayin iliminka</label>
+      <select id="learner-level" required>
+        <option value="beginner">Beginner — Mai farawa</option>
+        <option value="intermediate">Intermediate — Matsakaici</option>
+        <option value="advanced">Advanced — Mai ƙwarewa</option>
+      </select>
+
+      <label for="learner-interest">Fannin da kake son koya</label>
+      <select id="learner-interest" required>
+        <option value="all">Dukkan fannoni</option>
+        <option value="coding">Coding da Software Development</option>
+        <option value="ai">Artificial Intelligence (AI)</option>
+        <option value="computer">Computer Skills</option>
+        <option value="data">Data Analysis</option>
+        <option value="web">Web Development</option>
+      </select>
+
+      <button type="submit" class="primary-btn">Fara Koyo ➜</button>
+    </form>
+    <small class="privacy-note">Ba a buƙatar lambar waya ko imel. Sunan da ka shigar ana amfani da shi ne domin tattaunawar koyonka.</small>
+  </section>
+
+  <section id="chat-section" class="chat-card" hidden>
+    <div class="chat-head">
+      <div>
+        <strong>Tattaunawa da Basirar Fasahar AI</strong>
+        <small id="chat-state">A shirye nake in taimaka.</small>
+      </div>
+      <button id="edit-profile" class="clear" type="button">Canza bayanai</button>
+      <button id="clear" class="clear" type="button">Sabuwar hira</button>
+    </div>
+
+    <div class="chips">
+      <button class="prompt" data-prompt="Menene Artificial Intelligence? Ka bayyana min cikin Hausa mai sauƙi.">Menene AI?</button>
+      <button class="prompt" data-prompt="Ka koya min HTML daga tushe tare da misali.">Koyon HTML</button>
+      <button class="prompt" data-prompt="Menene bambanci tsakanin frontend da backend development?">Frontend vs Backend</button>
+    </div>
+
+    <div id="messages" class="messages" aria-live="polite"></div>
+
+    <div id="attachment-preview" class="attachment-preview" hidden></div>
+
+    <form id="chat-form" class="composer">
+      <input id="file-input" type="file" accept="image/*,.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+      <button id="attach" class="tool-btn" type="button" title="Loda hoto ko takarda">📎</button>
+      <button id="voice" class="tool-btn" type="button" title="Yi tambaya da murya">🎙️</button>
+      <textarea id="question" rows="1" maxlength="2000" placeholder="Rubuta tambayarka a nan..."></textarea>
+      <button id="send" type="submit">Aika ➤</button>
+    </form>
+
+    <div class="voice-note" id="voice-note" hidden></div>
+    <p class="fineprint">Ana karɓar hotuna, screenshots, PDF da Word DOCX. Girman fayil bai wuce 7MB ba. Amsoshin AI na iya samun kuskure.</p>
+  </section>
+
+  <footer>Basirar Fasahar AI · Aikin koyon AI Agents & Chatbots.</footer>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>
