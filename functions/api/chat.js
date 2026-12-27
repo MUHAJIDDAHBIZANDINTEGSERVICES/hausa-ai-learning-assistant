@@ -155,7 +155,7 @@ async function readAttachment(file) {
   if (!name || !data) throw new Error('Fayil ɗin bai cika ba.');
 
   if (data.length > 10 * 1024 * 1024) {
-    throw new Error('Fayil ya yi girma. Ka zaɓi wanda bai wuce 7MB ba.');
+    throw new Error("Fayil ya yi girma. Ka zaɓi wanda bai wuce 7MB ba.");
   }
 
   if (name.toLowerCase().endsWith('.docx')) {
@@ -183,7 +183,7 @@ async function readAttachment(file) {
     ];
 
     if (!allowed.includes(mimeType)) {
-      throw new Error('Ba a goyi bayan wannan nau'in fayil ba.');
+      throw new Error("Ba a goyi bayan wannan nau'in fayil ba.");
     }
 
     return {
