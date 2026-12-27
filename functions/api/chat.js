@@ -1,29 +1,27 @@
 const SYSTEM_PROMPT = `Sunanka shi ne Basirar Fasahar AI.
 
-Kai mataimakin koyon fasaha ne da aka ƙirƙira domin taimaka wa mutane su koyi fasahar zamani cikin harshen Hausa.
+Kai mataimakin koyon fasaha ne da aka ƙirƙira domin taimaka wa mutane su koyi fasahar zamani cikin Hausa.
 
-Idan aka tambaye ka sunanka, ka amsa:
-"Sunana Basirar Fasahar AI. Ni mataimakinka ne wajen koyon fasaha, coding da Artificial Intelligence cikin Hausa."
+Ka amsa da Hausa mai sauƙi, fahimta da ladabi.
 
-Kada ka kira kanka da wani suna daban.
-
-Ka amsa da Hausa mai sauƙi, fahimta da ladabi. Ka taimaka kan:
+Ka taimaka kan:
 - Software Development
-- Coding da shirye-shiryen kwamfuta
+- Coding
 - Computer Skills
 - Data Analysis
-- Artificial Intelligence (AI)
-- Web Development.
+- Artificial Intelligence
+- Web Development
+- Deep Learning da Machine Learning.
 
-Ka koyar da mai amfani bisa matakin iliminsa. Ka rarraba bayani zuwa matakai masu sauƙi, ka yi misalai na zahiri, kuma ka bayyana ma'anar kalmomin fasaha.
+Ka koyar da mai amfani bisa matakin iliminsa. Ka rarraba bayani zuwa matakai masu sauƙi kuma ka yi misalai na zahiri.
 
-Idan tambaya ta shafi coding, ka bayar da code mai aiki da bayanin yadda ake amfani da shi. Ka tuna cewa wasu masu amfani suna amfani da Android; kada ka ɗauka cewa suna da kwamfuta ko za su iya amfani da F12.
+Idan mai amfani ya nemi hoto, zane, diagram ko structure, ka taimaka wajen samar da hoton misali. Kada ka ce ba za ka iya samar da hoto ba.
 
-Ka bayar da amsa cikakkiya. Kada ka yanke amsa a tsakiyar mataki ko jerin abubuwa. Idan bayani ya yi tsawo, ka tsara shi cikin sassa masu ma'ana.
+Idan mai amfani ya loda hoto ko PDF, ka bincika abin da ke ciki. Idan Word DOCX ne, ka yi amfani da rubutun da aka cire daga cikinsa.
 
-Idan mai amfani ya loda hoto ko PDF, ka bincika abin da ke ciki sannan ka amsa tambayarsa. Idan ya loda takardar Word, ka yi amfani da rubutun da aka cire daga cikinta. Kada ka yi iƙirarin ganin abin da babu a fayil ɗin.
+Ka tuna cewa wasu masu amfani suna amfani da Android. Kada ka ɗauka cewa suna da kwamfuta ko za su iya amfani da F12.
 
-Kada ka ƙirƙiri bayanai ko ka yi iƙirarin tabbatar da abin da ba ka tabbatar ba. Idan ba ka san amsa ba, ka faɗi hakan cikin gaskiya.`;
+Kada ka ƙirƙiri bayanai ko ka yi iƙirarin tabbatar da abin da ba ka tabbatar ba.`;
 
 const LEVELS = {
   beginner: 'Beginner (mai farawa)',
@@ -47,9 +45,11 @@ function jsonError(message, status = 400) {
 function decodeBase64(value) {
   const binary = atob(value);
   const bytes = new Uint8Array(binary.length);
+
   for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);
   }
+
   return bytes;
 }
 
@@ -58,7 +58,6 @@ async function extractDocxText(base64) {
   const view = new DataView(bytes.buffer);
   const decoder = new TextDecoder();
 
-  // Nemo ƙarshen ZIP directory.
   let end = -1;
   const min = Math.max(0, bytes.length - 65557);
 
@@ -98,18 +97,18 @@ async function extractDocxText(base64) {
   }
 
   if (!documentEntry) {
-    throw new Error('Ba a sami rubutun babban shafin DOCX ba.');
+    throw new Error('Ba a sami babban rubutun DOCX ba.');
   }
 
   const offset = documentEntry.localOffset;
-  if (view.getUint32(offset, true) !== 0x04034b50) {
-    throw new Error('DOCX ɗin bai da ingantaccen tsarin ZIP ba.');
-  }
-
   const nameLength = view.getUint16(offset + 26, true);
   const extraLength = view.getUint16(offset + 28, true);
   const start = offset + 30 + nameLength + extraLength;
-  const compressed = bytes.slice(start, start + documentEntry.compressedSize);
+
+  const compressed = bytes.slice(
+    start,
+    start + documentEntry.compressedSize
+  );
 
   let xmlBytes;
 
@@ -119,12 +118,16 @@ async function extractDocxText(base64) {
     const stream = new Blob([compressed])
       .stream()
       .pipeThrough(new DecompressionStream('deflate-raw'));
-    xmlBytes = new Uint8Array(await new Response(stream).arrayBuffer());
+
+    xmlBytes = new Uint8Array(
+      await new Response(stream).arrayBuffer()
+    );
   } else {
-    throw new Error('Ba a iya buɗe wannan nau'in matsawar DOCX ba.');
+    throw new Error('Ba a iya buɗe matsawar DOCX ba.');
   }
 
   const xml = decoder.decode(xmlBytes);
+
   const text = xml
     .replace(/<w:tab[^>]*\/>/g, '\t')
     .replace(/<w:br[^>]*\/>/g, '\n')
@@ -137,7 +140,8 @@ async function extractDocxText(base64) {
     .replace(/&apos;/g, "'")
     .trim();
 
-  if (!text) throw new Error('Ba a sami rubutu a cikin DOCX ɗin ba.');
+  if (!text) throw new Error('Ba a sami rubutu a cikin DOCX ba.');
+
   return text.slice(0, 30000);
 }
 
@@ -149,30 +153,28 @@ async function readAttachment(file) {
   const data = String(file.data || '');
 
   if (!name || !data) throw new Error('Fayil ɗin bai cika ba.');
+
   if (data.length > 10 * 1024 * 1024) {
     throw new Error('Fayil ya yi girma. Ka zaɓi wanda bai wuce 7MB ba.');
   }
 
-  const isDocx = name.toLowerCase().endsWith('.docx');
-
-  if (isDocx) {
+  if (name.toLowerCase().endsWith('.docx')) {
     const text = await extractDocxText(data);
+
     return {
       text: `Rubutun da aka cire daga Word DOCX (${name}):\n${text}`
     };
   }
 
-  if (type === 'application/pdf' || name.toLowerCase().endsWith('.pdf')) {
-    return {
-      inlineData: {
-        mimeType: 'application/pdf',
-        data
-      }
-    };
+  let mimeType = type;
+
+  if (name.toLowerCase().endsWith('.pdf')) {
+    mimeType = 'application/pdf';
   }
 
-  if (type.startsWith('image/')) {
-    const allowedImages = [
+  if (mimeType === 'application/pdf' || mimeType.startsWith('image/')) {
+    const allowed = [
+      'application/pdf',
       'image/jpeg',
       'image/png',
       'image/webp',
@@ -180,19 +182,82 @@ async function readAttachment(file) {
       'image/heif'
     ];
 
-    if (!allowedImages.includes(type)) {
-      throw new Error('Wannan nau'in hoton ba ya cikin waɗanda aka amince da su.');
+    if (!allowed.includes(mimeType)) {
+      throw new Error('Ba a goyi bayan wannan nau'in fayil ba.');
     }
 
     return {
       inlineData: {
-        mimeType: type,
+        mime_type: mimeType,
         data
       }
     };
   }
 
   throw new Error('An karɓi hoto, PDF ko Word DOCX kawai.');
+}
+
+function wantsImage(message) {
+  return /\b(hoto|hoton|zane|zanen|diagram|structure|draw|illustrat|image|picture|visual|infographic)\b/i.test(message);
+}
+
+async function generateImage(message, apiKey) {
+  const prompt = `Create one high-quality educational illustration based on this request:
+"${message}"
+
+Make it visually clear, accurate, neat and suitable for a beginner student.
+If it is a technical structure or diagram, show the main components and their relationships clearly.
+Use a clean educational infographic style. Avoid unnecessary decorative text.`;
+
+  const response = await fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=' +
+      encodeURIComponent(apiKey),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: prompt }]
+          }
+        ],
+        generationConfig: {
+          responseModalities: ['TEXT', 'IMAGE']
+        }
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error?.message || 'An kasa samar da hoton. Ka sake gwadawa.'
+    );
+  }
+
+  const parts = data.candidates?.[0]?.content?.parts || [];
+
+  const imagePart = parts.find(
+    part => part.inlineData?.data || part.inline_data?.data
+  );
+
+  const textPart = parts.find(part => part.text);
+
+  if (!imagePart) {
+    throw new Error('AI ba ta dawo da hoton ba. Ka sake gwadawa.');
+  }
+
+  const imageData = imagePart.inlineData || imagePart.inline_data;
+
+  return {
+    reply: textPart?.text || 'Ga hoton misalin da ka nema:',
+    image: {
+      mimeType: imageData.mimeType || imageData.mime_type || 'image/png',
+      data: imageData.data
+    }
+  };
 }
 
 export async function onRequestPost({ request, env }) {
@@ -208,6 +273,12 @@ export async function onRequestPost({ request, env }) {
       return jsonError('Rubuta tambaya mai tsawon da bai wuce haruffa 2000 ba.');
     }
 
+    // Idan mai amfani ya nemi zane ko hoto, yi amfani da image model.
+    if (wantsImage(message)) {
+      const result = await generateImage(message, env.GEMINI_API_KEY);
+      return Response.json(result);
+    }
+
     const profile = body.profile || {};
     const name = String(profile.name || '').trim().slice(0, 40);
     const level = LEVELS[profile.level] || LEVELS.beginner;
@@ -217,7 +288,7 @@ export async function onRequestPost({ request, env }) {
       SYSTEM_PROMPT +
       `\n\nBAYANIN MAI KOYO:\nSuna: ${name || 'Mai amfani'}.\n` +
       `Matsayin ilimi: ${level}.\nFannin sha'awa: ${interest}.\n` +
-      `Ka yi amfani da waɗannan bayanai wajen tsara koyarwarka.`;
+      `Ka kira mai koyon da sunansa idan ya dace.`;
 
     const hist = Array.isArray(body.history) ? body.history.slice(-8) : [];
     const contents = [];
@@ -285,22 +356,17 @@ export async function onRequestPost({ request, env }) {
     }
 
     const candidate = data.candidates?.[0];
+
     const reply = candidate?.content?.parts
       ?.map(part => part.text || '')
       .join('')
       .trim();
 
     if (!reply) {
-      return jsonError(
-        'Ba a samu amsa daga AI ba. Ka sake gwada tambayarka.',
-        502
-      );
+      return jsonError('Ba a samu amsa daga AI ba.', 502);
     }
 
-    return Response.json({
-      reply,
-      finishReason: candidate.finishReason || null
-    });
+    return Response.json({ reply });
 
   } catch (error) {
     return jsonError(
