@@ -168,3 +168,68 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   border-radius:12px;
   border:1px solid #e5e7df;
 }
+
+/* Kyawawan katunan gajerun hanyoyi */
+.chips {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  padding:15px;
+  background:#fff;
+}
+
+.prompt {
+  min-height:65px;
+  border:1px solid #dce8dd;
+  border-radius:14px;
+  padding:12px;
+  background:linear-gradient(145deg,#f0f7f1,#ffffff);
+  color:#123d2b;
+  font-size:13px;
+  font-weight:750;
+  text-align:left;
+  box-shadow:0 3px 10px #123d2b0c;
+  transition:transform .2s,box-shadow .2s;
+}
+
+.prompt:active {
+  transform:scale(.97);
+}
+
+.prompt:hover {
+  border-color:#c6a34a;
+  box-shadow:0 5px 14px #123d2b18;
+}
+
+.chat-head button {
+  border:1px solid #dce5da;
+  border-radius:10px;
+  padding:9px 12px;
+  background:#f2f7f1;
+  color:#123d2b;
+  font-weight:700;
+}
+
+#clear {
+  background:#fff7e7;
+  border-color:#ead9ad;
+  color:#775b1d;
+}
+
+@media(max-width:420px) {
+  .chips {
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    padding:11px;
+  }
+
+  .prompt {
+    min-height:62px;
+    padding:9px;
+    font-size:12px;
+  }
+
+  .chat-head {
+    gap:8px;
+  }
+}
