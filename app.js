@@ -41,7 +41,7 @@ function addMessage(text, who) {
 
   const avatar = document.createElement('div');
   avatar.className = 'avatar';
-  avatar.textContent = who === 'bot' ? 'BA' : 'Kai';
+  avatar.textContent = who === 'bot' ? 'BA' : (learner?.name || 'Kai');
 
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
@@ -65,10 +65,7 @@ profileForm.addEventListener('submit', event => {
   event.preventDefault();
 
   const name = nameInput.value.trim();
-  if (!name) {
-    nameInput.focus();
-    return;
-  }
+  if (!name) return nameInput.focus();
 
   learner = {
     name: name.slice(0, 40),
@@ -88,15 +85,18 @@ profileForm.addEventListener('submit', event => {
 
 document.getElementById('edit-profile').addEventListener('click', () => {
   if (!learner) return;
+
   nameInput.value = learner.name;
   levelInput.value = learner.level;
   interestInput.value = learner.interest;
+
   chatSection.hidden = true;
   welcomeSection.hidden = false;
 });
 
 try {
   const saved = JSON.parse(sessionStorage.getItem('basirar-profile') || 'null');
+
   if (saved && saved.name && levelNames[saved.level] && interestNames[saved.interest]) {
     learner = saved;
     nameInput.value = saved.name;
@@ -111,7 +111,11 @@ try {
 async function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+
+    reader.onload = () => {
+      resolve(String(reader.result).split(',')[1]);
+    };
+
     reader.onerror = () => reject(new Error('An kasa karanta fayil ɗin.'));
     reader.readAsDataURL(file);
   });
@@ -120,12 +124,15 @@ async function fileToBase64(file) {
 attachButton.addEventListener('click', () => fileInput.click());
 
 fileInput.addEventListener('change', () => {
-  const file = fileInput.files && fileInput.files[0];
+  const file = fileInput.files?.[0];
   if (!file) return;
 
-  const allowed = file.type.startsWith('image/') ||
+  const name = file.name.toLowerCase();
+  const allowed =
+    file.type.startsWith('image/') ||
     file.type === 'application/pdf' ||
-    file.name.toLowerCase().endsWith('.docx');
+    name.endsWith('.pdf') ||
+    name.endsWith('.docx');
 
   if (!allowed) {
     alert('Zaɓi hoto, PDF ko Word DOCX kawai.');
@@ -134,14 +141,15 @@ fileInput.addEventListener('change', () => {
   }
 
   if (file.size > 7 * 1024 * 1024) {
-    alert('Fayil ya yi girma. Ka zaɓi fayil da bai wuce 7MB ba.');
+    alert('Fayil ya yi girma. Ka zaɓi wanda bai wuce 7MB ba.');
     fileInput.value = '';
     return;
   }
 
   selectedFile = file;
   preview.hidden = false;
-  preview.textContent = 'An zaɓi fayil: ' + file.name + '  ';
+  preview.textContent = 'An zaɓi fayil: ' + file.name + ' ';
+
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.textContent = 'Cire';
@@ -163,17 +171,18 @@ async function ask(question) {
   if (!q && !selectedFile) return;
 
   const attachment = selectedFile;
-  const fileName = attachment ? attachment.name : '';
+  const fileName = attachment?.name || '';
 
-  let messageText = q;
-  if (attachment) {
-    messageText = q || 'Don Allah ka duba wannan fayil ɗin ka yi mini bayani a kansa.';
-    addMessage(messageText + '\n📎 ' + fileName, 'user');
-  } else {
-    addMessage(q, 'user');
-  }
+  const messageText = q ||
+    'Don Allah ka duba wannan fayil ɗin ka yi mini bayani a kansa.';
+
+  addMessage(
+    attachment ? messageText + '\n📎 ' + fileName : messageText,
+    'user'
+  );
 
   history.push({ role: 'user', content: messageText });
+
   input.value = '';
   clearFile();
 
@@ -207,9 +216,23 @@ async function ask(question) {
     });
 
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'An samu matsala.');
+
+    if (!response.ok) {
+      throw new Error(result.error || 'An samu matsala.');
+    }
 
     answer.textContent = result.reply || 'Ban samu amsa ba.';
+
+    if (result.image?.data) {
+      const image = document.createElement('img');
+      image.className = 'generated-image';
+      image.alt = 'Hoton misali da Basirar Fasahar AI ta samar';
+      image.src = `data:${result.image.mimeType || 'image/png'};base64,${result.image.data}`;
+      image.loading = 'lazy';
+      answer.appendChild(document.createElement('br'));
+      answer.appendChild(image);
+    }
+
     history.push({ role: 'assistant', content: answer.textContent });
     state.textContent = 'An shirya.';
 
@@ -248,12 +271,14 @@ document.getElementById('clear').addEventListener('click', () => {
 });
 
 function setupVoice() {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
     voiceButton.disabled = true;
     voiceNote.hidden = false;
-    voiceNote.textContent = 'Ba a samun gane magana da murya a wannan browser. Ka gwada Chrome.';
+    voiceNote.textContent =
+      'Ba a samun gane magana da murya a wannan browser. Ka gwada Chrome.';
     return;
   }
 
@@ -271,11 +296,13 @@ function setupVoice() {
   recognition.onresult = event => {
     const spoken = event.results[0][0].transcript;
     input.value = (input.value + ' ' + spoken).trim();
-    voiceNote.textContent = 'An gane maganarka. Duba rubutun sannan ka aika.';
+    voiceNote.textContent =
+      'An gane maganarka. Duba rubutun sannan ka aika.';
   };
 
   recognition.onerror = () => {
-    voiceNote.textContent = 'Ba a gane magana ba. Ka duba izinin makirufo ko ka rubuta tambayarka.';
+    voiceNote.textContent =
+      'Ba a gane magana ba. Ka duba izinin makirufo ko ka rubuta tambayarka.';
   };
 
   recognition.onend = () => {
@@ -284,8 +311,11 @@ function setupVoice() {
 
   voiceButton.addEventListener('click', () => {
     try {
-      if (voiceButton.textContent === '⏹️') recognition.stop();
-      else recognition.start();
+      if (voiceButton.textContent === '⏹️') {
+        recognition.stop();
+      } else {
+        recognition.start();
+      }
     } catch (_) {
       voiceNote.hidden = false;
       voiceNote.textContent = 'Ka sake danna makirufo bayan ɗan lokaci.';
@@ -297,11 +327,12 @@ setupVoice();
 
 messages.addEventListener('click', event => {
   const bubble = event.target.closest('.bubble');
-  if (!bubble || !bubble.parentElement.classList.contains('bot')) return;
 
+  if (!bubble || !bubble.parentElement.classList.contains('bot')) return;
   if (!('speechSynthesis' in window)) return;
 
   window.speechSynthesis.cancel();
+
   const utterance = new SpeechSynthesisUtterance(bubble.textContent);
   utterance.lang = 'ha-NG';
   utterance.rate = 0.9;
