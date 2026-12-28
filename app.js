@@ -9,15 +9,11 @@ const input = document.getElementById('question');
 const send = document.getElementById('send');
 const messages = document.getElementById('messages');
 const state = document.getElementById('chat-state');
-const fileInput = document.getElementById('file-input');
-const attachButton = document.getElementById('attach');
 const voiceButton = document.getElementById('voice');
-const preview = document.getElementById('attachment-preview');
 const voiceNote = document.getElementById('voice-note');
 
 let history = [];
 let learner = null;
-let selectedFile = null;
 let recognition = null;
 
 const levelNames = {
@@ -55,6 +51,7 @@ function addMessage(text, who) {
 
 function welcomeMessage() {
   messages.innerHTML = '';
+  history = [];
   addMessage(
     `Assalamu alaikum ${learner.name}! Barka da zuwa. Sunana Basirar Fasahar AI. Zan taimaka maka wajen koyon ${interestNames[learner.interest]} bisa matakinka na ${levelNames[learner.level]}. Me kake son mu fara koya yau?`,
     'bot'
@@ -108,140 +105,57 @@ try {
   }
 } catch (_) {}
 
-async function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      resolve(String(reader.result).split(',')[1]);
-    };
-
-    reader.onerror = () => reject(new Error('An kasa karanta fayil ɗin.'));
-    reader.readAsDataURL(file);
-  });
-}
-
-attachButton.addEventListener('click', () => fileInput.click());
-
-fileInput.addEventListener('change', () => {
-  const file = fileInput.files?.[0];
-  if (!file) return;
-
-  const name = file.name.toLowerCase();
-  const allowed =
-    file.type.startsWith('image/') ||
-    file.type === 'application/pdf' ||
-    name.endsWith('.pdf') ||
-    name.endsWith('.docx');
-
-  if (!allowed) {
-    alert('Zaɓi hoto, PDF ko Word DOCX kawai.');
-    fileInput.value = '';
-    return;
-  }
-
-  if (file.size > 7 * 1024 * 1024) {
-    alert('Fayil ya yi girma. Ka zaɓi wanda bai wuce 7MB ba.');
-    fileInput.value = '';
-    return;
-  }
-
-  selectedFile = file;
-  preview.hidden = false;
-  preview.textContent = 'An zaɓi fayil: ' + file.name + ' ';
-
-  const remove = document.createElement('button');
-  remove.type = 'button';
-  remove.textContent = 'Cire';
-  remove.addEventListener('click', clearFile);
-  preview.appendChild(remove);
-});
-
-function clearFile() {
-  selectedFile = null;
-  fileInput.value = '';
-  preview.hidden = true;
-  preview.textContent = '';
-}
-
 async function ask(question) {
   if (!learner) return;
 
   const q = question.trim();
-  if (!q && !selectedFile) return;
+  if (!q) return;
 
-  const attachment = selectedFile;
-  const fileName = attachment?.name || '';
-
-  const messageText = q ||
-    'Don Allah ka duba wannan fayil ɗin ka yi mini bayani a kansa.';
-
-  addMessage(
-    attachment ? messageText + '\n📎 ' + fileName : messageText,
-    'user'
-  );
-
-  history.push({ role: 'user', content: messageText });
+  addMessage(q, 'user');
+  history.push({ role: 'user', content: q });
 
   input.value = '';
-  clearFile();
-
   send.disabled = true;
-  attachButton.disabled = true;
   voiceButton.disabled = true;
-  state.textContent = 'Ina nazari...';
+  state.textContent = 'Ina shirya amsa...';
 
   const answer = addMessage('Ina shirya amsa...', 'bot');
 
   try {
-    let fileData = null;
-
-    if (attachment) {
-      fileData = {
-        name: attachment.name,
-        type: attachment.type,
-        data: await fileToBase64(attachment)
-      };
-    }
-
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        message: messageText,
+        message: q,
         history: history.slice(-8),
-        profile: learner,
-        attachment: fileData
+        profile: learner
       })
     });
 
-    const result = await response.json();
+    let result;
+    try {
+      result = await response.json();
+    } catch (_) {
+      throw new Error('Server bai dawo da amsa mai inganci ba. Ka sake gwadawa.');
+    }
 
     if (!response.ok) {
-      throw new Error(result.error || 'An samu matsala.');
+      throw new Error(result.error || `An samu kuskuren server (${response.status}).`);
     }
 
-    answer.textContent = result.reply || 'Ban samu amsa ba.';
-
-    if (result.image?.data) {
-      const image = document.createElement('img');
-      image.className = 'generated-image';
-      image.alt = 'Hoton misali da Basirar Fasahar AI ta samar';
-      image.src = `data:${result.image.mimeType || 'image/png'};base64,${result.image.data}`;
-      image.loading = 'lazy';
-      answer.appendChild(document.createElement('br'));
-      answer.appendChild(image);
+    if (!result.reply) {
+      throw new Error('Ba a samu amsa daga AI ba. Ka sake gwadawa.');
     }
 
-    history.push({ role: 'assistant', content: answer.textContent });
+    answer.textContent = result.reply;
+    history.push({ role: 'assistant', content: result.reply });
     state.textContent = 'An shirya.';
 
   } catch (error) {
-    answer.textContent = 'Ba a samu amsa ba: ' + error.message;
-    state.textContent = 'Akwai matsalar haɗi.';
+    answer.textContent = 'Yi haƙuri, an samu matsala: ' + error.message;
+    state.textContent = 'An samu kuskure. Ka sake gwadawa.';
   } finally {
     send.disabled = false;
-    attachButton.disabled = false;
     voiceButton.disabled = false;
     input.focus();
   }
@@ -278,7 +192,7 @@ function setupVoice() {
     voiceButton.disabled = true;
     voiceNote.hidden = false;
     voiceNote.textContent =
-      'Ba a samun gane magana da murya a wannan browser. Ka gwada Chrome.';
+      'Ba a samun gane magana da murya a wannan browser. Ka gwada Chrome ko ka rubuta tambayarka.';
     return;
   }
 
@@ -301,6 +215,7 @@ function setupVoice() {
   };
 
   recognition.onerror = () => {
+    voiceNote.hidden = false;
     voiceNote.textContent =
       'Ba a gane magana ba. Ka duba izinin makirufo ko ka rubuta tambayarka.';
   };
