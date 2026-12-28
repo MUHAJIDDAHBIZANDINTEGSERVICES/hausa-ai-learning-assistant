@@ -1,8 +1,7 @@
+
 const SYSTEM_PROMPT = `Sunanka shi ne Basirar Fasahar AI.
 
-Kai mataimakin koyon fasaha ne da aka ƙirƙira domin taimaka wa mutane su koyi fasahar zamani cikin Hausa.
-
-Ka amsa da Hausa mai sauƙi, fahimta da ladabi.
+Kai mataimakin koyon fasaha ne da aka ƙirƙira domin taimaka wa mutane su koyi fasahar zamani cikin Hausa mai sauƙi, fahimta da ladabi.
 
 Ka taimaka kan:
 - Software Development
@@ -15,13 +14,17 @@ Ka taimaka kan:
 
 Ka koyar da mai amfani bisa matakin iliminsa. Ka rarraba bayani zuwa matakai masu sauƙi kuma ka yi misalai na zahiri.
 
-Idan mai amfani ya nemi hoto, zane, diagram ko structure, ka taimaka wajen samar da hoton misali. Kada ka ce ba za ka iya samar da hoto ba.
-
-Idan mai amfani ya loda hoto ko PDF, ka bincika abin da ke ciki. Idan Word DOCX ne, ka yi amfani da rubutun da aka cire daga cikinsa.
-
-Ka tuna cewa wasu masu amfani suna amfani da Android. Kada ka ɗauka cewa suna da kwamfuta ko za su iya amfani da F12.
-
-Kada ka ƙirƙiri bayanai ko ka yi iƙirarin tabbatar da abin da ba ka tabbatar ba.`;
+MUHIMMAN DOKOKI:
+1. Ka amsa sabuwar tambayar da mai amfani ya aiko kai tsaye.
+2. Yi amfani da tarihin hira domin fahimtar mahallin kawai. Kada tsohon batu ya rinjayi sabuwar tambaya.
+3. Idan an tambaye ka HTML, ka koyar da HTML. Idan an tambaye ka AI, ka yi bayanin AI.
+4. Kada ka haɗa amsoshin batutuwa daban-daban sai an nemi hakan.
+5. Idan mai amfani ya loda hoto ko PDF, ka bincika abin da ke cikin fayil ɗin sannan ka amsa tambayarsa.
+6. Kada ka ɗauka cewa mai amfani yana neman ƙirƙirar sabon hoto idan ya loda hoto domin nazari.
+7. Idan Word DOCX ne, ka yi amfani da rubutun da aka cire daga cikinsa.
+8. Idan ba a samu damar ƙirƙirar sabon hoto ba, ka bayyana hakan sannan ka bayar da zane na rubutu idan ya dace.
+9. Ka tuna cewa wasu masu amfani suna amfani da Android. Kada ka ɗauka cewa suna da kwamfuta ko za su iya amfani da F12.
+10. Kada ka ƙirƙiri bayanai ko ka yi iƙirarin ganin fayil da ba a aika maka ba.`;
 
 const LEVELS = {
   beginner: 'Beginner (mai farawa)',
@@ -68,7 +71,9 @@ async function extractDocxText(base64) {
     }
   }
 
-  if (end < 0) throw new Error('Ba a iya karanta tsarin DOCX ba.');
+  if (end < 0) {
+    throw new Error('Ba a iya karanta tsarin DOCX ba.');
+  }
 
   const entries = view.getUint16(end + 10, true);
   let directory = view.getUint32(end + 16, true);
@@ -140,7 +145,9 @@ async function extractDocxText(base64) {
     .replace(/&apos;/g, "'")
     .trim();
 
-  if (!text) throw new Error('Ba a sami rubutu a cikin DOCX ba.');
+  if (!text) {
+    throw new Error('Ba a sami rubutu a cikin DOCX ba.');
+  }
 
   return text.slice(0, 30000);
 }
@@ -152,10 +159,12 @@ async function readAttachment(file) {
   const type = String(file.type || '').toLowerCase();
   const data = String(file.data || '');
 
-  if (!name || !data) throw new Error('Fayil ɗin bai cika ba.');
+  if (!name || !data) {
+    throw new Error('Fayil ɗin bai cika ba.');
+  }
 
   if (data.length > 10 * 1024 * 1024) {
-    throw new Error("Fayil ya yi girma. Ka zaɓi wanda bai wuce 7MB ba.");
+    throw new Error('Fayil ya yi girma. Ka zaɓi wanda bai wuce 7MB ba.');
   }
 
   if (name.toLowerCase().endsWith('.docx')) {
@@ -233,7 +242,7 @@ Use a clean educational infographic style. Avoid unnecessary decorative text.`;
 
   if (!response.ok) {
     throw new Error(
-      data.error?.message || 'An kasa samar da hoton. Ka sake gwadawa.'
+      data.error?.message || 'An kasa samar da hoton.'
     );
   }
 
@@ -246,7 +255,7 @@ Use a clean educational infographic style. Avoid unnecessary decorative text.`;
   const textPart = parts.find(part => part.text);
 
   if (!imagePart) {
-    throw new Error('AI ba ta dawo da hoton ba. Ka sake gwadawa.');
+    throw new Error('AI ba ta dawo da hoton ba.');
   }
 
   const imageData = imagePart.inlineData || imagePart.inline_data;
@@ -263,20 +272,39 @@ Use a clean educational infographic style. Avoid unnecessary decorative text.`;
 export async function onRequestPost({ request, env }) {
   try {
     if (!env.GEMINI_API_KEY) {
-      return jsonError('Ba a saita GEMINI_API_KEY a Cloudflare Pages ba.', 503);
+      return jsonError(
+        'Ba a saita GEMINI_API_KEY a Cloudflare Pages ba.',
+        503
+      );
     }
 
     const body = await request.json();
     const message = String(body.message || '').trim();
 
     if (!message || message.length > 2000) {
-      return jsonError('Rubuta tambaya mai tsawon da bai wuce haruffa 2000 ba.');
+      return jsonError(
+        'Rubuta tambaya mai tsawon da bai wuce haruffa 2000 ba.'
+      );
     }
 
-    // Idan mai amfani ya nemi zane ko hoto, yi amfani da image model.
-    if (wantsImage(message)) {
-      const result = await generateImage(message, env.GEMINI_API_KEY);
-      return Response.json(result);
+    // Karanta fayil da farko domin bambance nazarin hoto da ƙirƙirar hoto.
+    const attachment = await readAttachment(body.attachment);
+
+    let imageGenerationFallback = false;
+
+    // Kada a tura hoton da aka ɗora zuwa image generation.
+    if (wantsImage(message) && !attachment) {
+      try {
+        const result = await generateImage(
+          message,
+          env.GEMINI_API_KEY
+        );
+
+        return Response.json(result);
+      } catch (imageError) {
+        // Idan Free Tier ya ƙi, koma ga amsar rubutu da zane.
+        imageGenerationFallback = true;
+      }
     }
 
     const profile = body.profile || {};
@@ -288,9 +316,16 @@ export async function onRequestPost({ request, env }) {
       SYSTEM_PROMPT +
       `\n\nBAYANIN MAI KOYO:\nSuna: ${name || 'Mai amfani'}.\n` +
       `Matsayin ilimi: ${level}.\nFannin sha'awa: ${interest}.\n` +
-      `Ka kira mai koyon da sunansa idan ya dace.`;
+      `Ka kira mai koyon da sunansa idan ya dace.` +
+      (imageGenerationFallback
+        ? `\n\nMUHIMMI: Ba a samu damar samar da sabon hoto ta image model ba. Kada ka yi iƙirarin cewa an samar da hoto. Ka bayyana hakan a taƙaice, sannan ka ba da zane mai tsari a rubutu idan ya dace.`
+        : `\n\nKa fifita sabuwar tambayar mai amfani. Kada ka amsa tsohon batu idan tambayar yanzu ta shafi wani abu dabam.`);
 
-    const hist = Array.isArray(body.history) ? body.history.slice(-8) : [];
+    // Ɗauki tarihin baya, amma kada a maimaita tambayar yanzu.
+    const hist = Array.isArray(body.history)
+      ? body.history.slice(-8)
+      : [];
+
     const contents = [];
 
     for (const item of hist) {
@@ -299,6 +334,14 @@ export async function onRequestPost({ request, env }) {
         ['user', 'assistant'].includes(item.role) &&
         typeof item.content === 'string'
       ) {
+        // Tambayar yanzu za a ƙara ta daban a ƙasa.
+        if (
+          item.role === 'user' &&
+          item.content.trim() === message
+        ) {
+          continue;
+        }
+
         contents.push({
           role: item.role === 'assistant' ? 'model' : 'user',
           parts: [{ text: item.content.slice(0, 2000) }]
@@ -306,26 +349,23 @@ export async function onRequestPost({ request, env }) {
       }
     }
 
-    if (!contents.length || contents[contents.length - 1].role !== 'user') {
-      contents.push({
-        role: 'user',
-        parts: [{ text: message }]
-      });
-    }
-
-    const attachment = await readAttachment(body.attachment);
+    // Sabuwar tambaya ita ce saƙon ƙarshe.
+    const currentParts = [{ text: message }];
 
     if (attachment) {
-      const last = contents[contents.length - 1];
-
       if (attachment.text) {
-        last.parts.push({ text: attachment.text });
+        currentParts.push({ text: attachment.text });
       } else if (attachment.inlineData) {
-        last.parts.push({
+        currentParts.push({
           inline_data: attachment.inlineData
         });
       }
     }
+
+    contents.push({
+      role: 'user',
+      parts: currentParts
+    });
 
     const response = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' +
