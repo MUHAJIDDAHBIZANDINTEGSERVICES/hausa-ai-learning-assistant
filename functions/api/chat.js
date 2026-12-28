@@ -23,7 +23,9 @@ MUHIMMAN DOKOKI:
 7. Ka yi amfani da Hausa a matsayin harshen amsa, amma ka bar sunayen fasaha da code yadda suke.
 8. Kada ka ƙirƙiri bayanai ko ka yi iƙirarin yin aikin da ba ka yi ba.
 9. Idan tambaya ba ta da cikakken bayani, ka tambayi abu ɗaya mafi muhimmanci.
-10. Ka kasance mai haƙuri, ƙarfafa gwiwar mai koyo, kuma ka guji maimaita gaisuwa a kowane saƙo.`;
+10. Ka kasance mai haƙuri, ƙarfafa gwiwar mai koyo.
+11. An riga an yi gaisuwar farko a farkon tattaunawa. Kada ka sake fara amsa da gaisuwa, sunan mai amfani, ko kalmomin maraba. Ka shiga amsar tambayarsa kai tsaye.
+12. Idan kana bayar da code, ka sanya shi cikin fenced code block mai alamar harshe, misali \`\`\`html ko \`\`\`javascript. Kada ka maye gurbin alamomin code da HTML entities kamar &lt; ko &gt; a cikin code block.`;
 
 const LEVELS = {
   beginner: 'Beginner (mai farawa)',
@@ -47,19 +49,14 @@ function jsonError(message, status = 400) {
 export async function onRequestPost({ request, env }) {
   try {
     if (!env.GEMINI_API_KEY) {
-      return jsonError(
-        'Ba a saita GEMINI_API_KEY a Cloudflare Pages ba.',
-        503
-      );
+      return jsonError('Ba a saita GEMINI_API_KEY a Cloudflare Pages ba.', 503);
     }
 
     const body = await request.json();
     const message = String(body.message || '').trim();
 
     if (!message || message.length > 2000) {
-      return jsonError(
-        'Rubuta tambaya mai tsawon da bai wuce haruffa 2000 ba.'
-      );
+      return jsonError('Rubuta tambaya mai tsawon da bai wuce haruffa 2000 ba.');
     }
 
     const profile = body.profile || {};
@@ -71,13 +68,10 @@ export async function onRequestPost({ request, env }) {
       SYSTEM_PROMPT +
       `\n\nBAYANIN MAI KOYO:\nSuna: ${name || 'Mai amfani'}.\n` +
       `Matsayin ilimi: ${level}.\nFannin sha'awa: ${interest}.\n` +
-      `Ka kira mai koyon da sunansa idan ya dace.` +
+      `Ka kira mai koyon da sunansa ne kawai idan hakan ya zama dole.` +
       `\n\nKa mayar da hankali kan sabuwar tambayar da ke ƙasa.`;
 
-    const hist = Array.isArray(body.history)
-      ? body.history.slice(-8)
-      : [];
-
+    const hist = Array.isArray(body.history) ? body.history.slice(-8) : [];
     const contents = [];
 
     for (const item of hist) {
@@ -85,13 +79,9 @@ export async function onRequestPost({ request, env }) {
         !item ||
         !['user', 'assistant'].includes(item.role) ||
         typeof item.content !== 'string'
-      ) {
-        continue;
-      }
+      ) continue;
 
-      if (item.role === 'user' && item.content.trim() === message) {
-        continue;
-      }
+      if (item.role === 'user' && item.content.trim() === message) continue;
 
       contents.push({
         role: item.role === 'assistant' ? 'model' : 'user',
@@ -99,10 +89,7 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    contents.push({
-      role: 'user',
-      parts: [{ text: message }]
-    });
+    contents.push({ role: 'user', parts: [{ text: message }] });
 
     const response = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' +
@@ -111,9 +98,7 @@ export async function onRequestPost({ request, env }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: personalizedPrompt }]
-          },
+          systemInstruction: { parts: [{ text: personalizedPrompt }] },
           contents,
           generationConfig: {
             temperature: 0.5,
@@ -144,11 +129,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     return Response.json({ reply });
-
   } catch (error) {
-    return jsonError(
-      error.message || 'An samu kuskuren server. Ka sake gwadawa.',
-      500
-    );
+    return jsonError(error.message || 'An samu kuskuren server. Ka sake gwadawa.', 500);
   }
 }
