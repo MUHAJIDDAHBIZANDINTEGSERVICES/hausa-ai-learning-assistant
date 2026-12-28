@@ -1,3 +1,4 @@
+/* Basirar Fasahar AI — Hausa-first chatbot */
 :root {
   --g:#123d2b;
   --g2:#1d563c;
@@ -75,11 +76,28 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 .chat-head small { font-size:11px;color:var(--muted);margin-top:3px; }
 .clear { border:0;background:transparent;color:#65736a;font-size:12px;padding:6px; }
 
-.chips { display:flex;gap:8px;flex-wrap:wrap;padding:12px 15px 0; }
-.prompt {
-  border:1px solid #d9dfd5;background:white;border-radius:20px;
-  padding:8px 12px;color:var(--g);font-size:12px;
+.chips {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  padding:15px;
+  background:#fff;
 }
+.prompt {
+  min-height:65px;
+  border:1px solid #dce8dd;
+  border-radius:14px;
+  padding:12px;
+  background:linear-gradient(145deg,#f0f7f1,#ffffff);
+  color:#123d2b;
+  font-size:13px;
+  font-weight:750;
+  text-align:left;
+  box-shadow:0 3px 10px #123d2b0c;
+}
+.prompt:active { transform:scale(.97); }
+.prompt:hover { border-color:#c6a34a;box-shadow:0 5px 14px #123d2b18; }
+
 .messages {
   min-height:250px;height:390px;overflow:auto;padding:18px;
   display:flex;flex-direction:column;gap:15px;background:#fffefa;
@@ -92,12 +110,54 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   display:grid;place-items:center;
 }
 .user .avatar { background:#e9dfc4;color:#4e401e; }
+.user .avatar {
+  width:auto;min-width:30px;max-width:145px;flex:0 1 auto;
+  height:auto;min-height:30px;padding:5px 8px;font-size:10px;
+  overflow-wrap:anywhere;text-align:center;
+}
 .bubble {
-  background:#f1f5ef;border-radius:4px 13px 13px 13px;
+  min-width:0;background:#f1f5ef;border-radius:4px 13px 13px 13px;
   padding:11px 13px;font-size:13px;line-height:1.7;
-  white-space:pre-wrap;overflow-wrap:anywhere;
+  overflow-wrap:anywhere;
 }
 .user .bubble { background:#edf0f8;border-radius:13px 4px 13px 13px; }
+.bubble > :first-child { margin-top:0; }
+.bubble > :last-child { margin-bottom:0; }
+.bubble p { margin:0 0 10px;white-space:normal; }
+.bubble h1,.bubble h2,.bubble h3 {
+  color:#123d2b;line-height:1.35;margin:14px 0 7px;
+}
+.bubble h1 { font-size:18px; }
+.bubble h2 { font-size:16px; }
+.bubble h3 { font-size:14px; }
+.bubble ul,.bubble ol { padding-left:22px;margin:7px 0 12px; }
+.bubble li { margin:4px 0; }
+.bubble hr { border:0;border-top:1px solid #dce5da;margin:13px 0; }
+.inline-code {
+  background:#e5eee5;color:#17472f;border-radius:5px;
+  padding:2px 5px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:.92em;overflow-wrap:anywhere;
+}
+.code-block {
+  margin:10px 0 13px;border:1px solid #d7e1d6;
+  border-radius:10px;overflow:hidden;background:#14251c;
+}
+.code-toolbar {
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:7px 10px;background:#eaf1e9;color:#34513e;font-size:10px;
+  font-weight:750;text-transform:uppercase;letter-spacing:.5px;
+}
+.copy-code {
+  border:1px solid #cbd9ca;border-radius:7px;background:white;
+  color:#17472f;padding:5px 9px;font-size:11px;font-weight:700;
+  text-transform:none;letter-spacing:0;
+}
+.code-block pre {
+  margin:0;padding:13px;overflow-x:auto;white-space:pre;
+  color:#f0f7ef;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;
+  -webkit-overflow-scrolling:touch;
+}
+.code-block pre code { font:inherit; }
 
 .composer {
   display:flex;gap:7px;padding:12px;border-top:1px solid var(--line);
@@ -119,15 +179,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   width:42px;height:44px;flex:0 0 42px;border:1px solid #dce2d9;
   border-radius:11px;background:#f8faf6;font-size:18px;
 }
-.attachment-preview {
-  margin:8px 13px;padding:9px 12px;border-radius:9px;
-  background:#f1f5ef;color:var(--g);font-size:12px;
-  overflow-wrap:anywhere;
-}
-.attachment-preview button {
-  border:0;background:transparent;color:#a33;font-size:12px;
-  text-decoration:underline;margin-left:8px;
-}
 .voice-note { padding:5px 14px;color:var(--g2);font-size:12px; }
 .fineprint {
   text-align:center;font-size:10px;color:#89928b;
@@ -146,90 +197,8 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   .composer button#send { padding:11px 10px;font-size:12px; }
   .chat-head { padding:12px; }
 }
-.user .avatar {
-  width:auto;
-  min-width:30px;
-  max-width:145px;
-  flex:0 1 auto;
-  height:auto;
-  min-height:30px;
-  padding:5px 8px;
-  font-size:10px;
-  overflow-wrap:anywhere;
-  text-align:center;
-}
-
-.generated-image {
-  display:block;
-  width:100%;
-  max-width:520px;
-  height:auto;
-  margin-top:12px;
-  border-radius:12px;
-  border:1px solid #e5e7df;
-}
-
-/* Kyawawan katunan gajerun hanyoyi */
-.chips {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:10px;
-  padding:15px;
-  background:#fff;
-}
-
-.prompt {
-  min-height:65px;
-  border:1px solid #dce8dd;
-  border-radius:14px;
-  padding:12px;
-  background:linear-gradient(145deg,#f0f7f1,#ffffff);
-  color:#123d2b;
-  font-size:13px;
-  font-weight:750;
-  text-align:left;
-  box-shadow:0 3px 10px #123d2b0c;
-  transition:transform .2s,box-shadow .2s;
-}
-
-.prompt:active {
-  transform:scale(.97);
-}
-
-.prompt:hover {
-  border-color:#c6a34a;
-  box-shadow:0 5px 14px #123d2b18;
-}
-
-.chat-head button {
-  border:1px solid #dce5da;
-  border-radius:10px;
-  padding:9px 12px;
-  background:#f2f7f1;
-  color:#123d2b;
-  font-weight:700;
-}
-
-#clear {
-  background:#fff7e7;
-  border-color:#ead9ad;
-  color:#775b1d;
-}
-
 @media(max-width:420px) {
-  .chips {
-    grid-template-columns:1fr 1fr;
-    gap:8px;
-    padding:11px;
-  }
-
-  .prompt {
-    min-height:62px;
-    padding:9px;
-    font-size:12px;
-  }
-
-  .chat-head {
-    gap:8px;
-  }
+  .chips { grid-template-columns:1fr 1fr;gap:8px;padding:11px; }
+  .prompt { min-height:62px;padding:9px;font-size:12px; }
+  .chat-head { gap:8px; }
 }

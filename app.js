@@ -31,6 +31,177 @@ const interestNames = {
   web: 'Web Development'
 };
 
+// Decode only common HTML entities returned by AI; never inject AI text as HTML.
+function decodeEntities(value) {
+  return String(value).replace(/&(?:lt|gt|amp|quot|#39|apos);/g, entity => {
+    const map = {
+      '&lt;': '<',
+      '&gt;': '>',
+      '&amp;': '&',
+      '&quot;': '"',
+      '&#39;': "'",
+      '&apos;': "'"
+    };
+    return map[entity] || entity;
+  });
+}
+
+function appendInline(parent, source) {
+  const pattern = /(`[^`]+`|\*\*[\s\S]+?\*\*|(?<!\*)\*[^*\n]+\*(?!\*))/g;
+  let last = 0;
+  let match;
+
+  while ((match = pattern.exec(source)) !== null) {
+    if (match.index > last) {
+      parent.appendChild(document.createTextNode(decodeEntities(source.slice(last, match.index))));
+    }
+
+    const token = match[0];
+    if (token.startsWith('`')) {
+      const code = document.createElement('code');
+      code.className = 'inline-code';
+      code.textContent = decodeEntities(token.slice(1, -1));
+      parent.appendChild(code);
+    } else if (token.startsWith('**')) {
+      const strong = document.createElement('strong');
+      strong.textContent = decodeEntities(token.slice(2, -2));
+      parent.appendChild(strong);
+    } else {
+      const em = document.createElement('em');
+      em.textContent = decodeEntities(token.slice(1, -1));
+      parent.appendChild(em);
+    }
+    last = pattern.lastIndex;
+  }
+
+  if (last < source.length) {
+    parent.appendChild(document.createTextNode(decodeEntities(source.slice(last))));
+  }
+}
+
+async function copyCode(button, codeText) {
+  try {
+    await navigator.clipboard.writeText(codeText);
+    button.textContent = 'An kwafa ✓';
+  } catch (_) {
+    const helper = document.createElement('textarea');
+    helper.value = codeText;
+    helper.style.position = 'fixed';
+    helper.style.opacity = '0';
+    document.body.appendChild(helper);
+    helper.select();
+    try {
+      document.execCommand('copy');
+      button.textContent = 'An kwafa ✓';
+    } catch (_) {
+      button.textContent = 'Kwafi bai yiwu ba';
+    }
+    helper.remove();
+  }
+  window.setTimeout(() => { button.textContent = 'Kwafi code'; }, 1800);
+}
+
+function renderMarkdown(container, source) {
+  container.replaceChildren();
+  const lines = String(source || '').replace(/\r\n/g, '\n').split('\n');
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    if (!line.trim()) { i++; continue; }
+
+    if (/^\s*```/.test(line)) {
+      const codeLines = [];
+      i++;
+      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      if (i < lines.length) i++;
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'code-block';
+      const toolbar = document.createElement('div');
+      toolbar.className = 'code-toolbar';
+      const language = line.replace(/^\s*```/, '').trim();
+      const label = document.createElement('span');
+      label.textContent = language || 'Code';
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'copy-code';
+      copy.textContent = 'Kwafi code';
+      const codeText = decodeEntities(codeLines.join('\n'));
+      copy.addEventListener('click', () => copyCode(copy, codeText));
+      toolbar.append(label, copy);
+
+      const pre = document.createElement('pre');
+      const code = document.createElement('code');
+      code.textContent = codeText;
+      pre.appendChild(code);
+      wrapper.append(toolbar, pre);
+      container.appendChild(wrapper);
+      continue;
+    }
+
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    if (heading) {
+      const h = document.createElement('h' + heading[1].length);
+      appendInline(h, heading[2]);
+      container.appendChild(h);
+      i++;
+      continue;
+    }
+
+    if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(line)) {
+      container.appendChild(document.createElement('hr'));
+      i++;
+      continue;
+    }
+
+    if (/^\s*[-*]\s+/.test(line)) {
+      const list = document.createElement('ul');
+      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+        const item = document.createElement('li');
+        appendInline(item, lines[i].replace(/^\s*[-*]\s+/, ''));
+        list.appendChild(item);
+        i++;
+      }
+      container.appendChild(list);
+      continue;
+    }
+
+    if (/^\s*\d+[.)]\s+/.test(line)) {
+      const list = document.createElement('ol');
+      while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
+        const item = document.createElement('li');
+        appendInline(item, lines[i].replace(/^\s*\d+[.)]\s+/, ''));
+        list.appendChild(item);
+        i++;
+      }
+      container.appendChild(list);
+      continue;
+    }
+
+    const paragraphLines = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^\s*```/.test(lines[i]) &&
+      !/^#{1,3}\s+/.test(lines[i]) &&
+      !/^\s*(---+|\*\*\*+|___+)\s*$/.test(lines[i]) &&
+      !/^\s*[-*]\s+/.test(lines[i]) &&
+      !/^\s*\d+[.)]\s+/.test(lines[i])
+    ) {
+      paragraphLines.push(lines[i]);
+      i++;
+    }
+    const paragraph = document.createElement('p');
+    appendInline(paragraph, paragraphLines.join(' '));
+    container.appendChild(paragraph);
+  }
+}
+
 function addMessage(text, who) {
   const row = document.createElement('div');
   row.className = 'message ' + who;
@@ -41,7 +212,11 @@ function addMessage(text, who) {
 
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
-  bubble.textContent = text;
+  if (who === 'bot') {
+    renderMarkdown(bubble, text);
+  } else {
+    bubble.textContent = text;
+  }
 
   row.append(avatar, bubble);
   messages.appendChild(row);
@@ -52,10 +227,11 @@ function addMessage(text, who) {
 function welcomeMessage() {
   messages.innerHTML = '';
   history = [];
-  addMessage(
-    `Assalamu alaikum ${learner.name}! Barka da zuwa. Sunana Basirar Fasahar AI. Zan taimaka maka wajen koyon ${interestNames[learner.interest]} bisa matakinka na ${levelNames[learner.level]}. Me kake son mu fara koya yau?`,
-    'bot'
-  );
+  const greeting =
+    `Assalamu alaikum ${learner.name}! Barka da zuwa. Sunana Basirar Fasahar AI. Zan taimaka maka wajen koyon ${interestNames[learner.interest]} bisa matakinka na ${levelNames[learner.level]}. Me kake son mu fara koya yau?`;
+  addMessage(greeting, 'bot');
+  // Tell the AI that the welcome has already happened, so it does not greet again.
+  history.push({ role: 'assistant', content: greeting });
 }
 
 profileForm.addEventListener('submit', event => {
@@ -147,7 +323,7 @@ async function ask(question) {
       throw new Error('Ba a samu amsa daga AI ba. Ka sake gwadawa.');
     }
 
-    answer.textContent = result.reply;
+    renderMarkdown(answer, result.reply);
     history.push({ role: 'assistant', content: result.reply });
     state.textContent = 'An shirya.';
 
@@ -242,12 +418,11 @@ setupVoice();
 
 messages.addEventListener('click', event => {
   const bubble = event.target.closest('.bubble');
-
   if (!bubble || !bubble.parentElement.classList.contains('bot')) return;
+  if (event.target.closest('.copy-code')) return;
   if (!('speechSynthesis' in window)) return;
 
   window.speechSynthesis.cancel();
-
   const utterance = new SpeechSynthesisUtterance(bubble.textContent);
   utterance.lang = 'ha-NG';
   utterance.rate = 0.9;
